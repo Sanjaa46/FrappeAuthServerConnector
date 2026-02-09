@@ -247,12 +247,6 @@ required_apps = ["frappe"]
 # List of apps whose translatable strings should be excluded from this app's translations.
 # ignore_translatable_strings_from = []
 
-website_route_rules = [
-    {"from_route": "/sso/login", "to_route": "sso_login"},
-    {"from_route": "/sso/callback", "to_route": "sso_callback"},
-    {"from_route": "/sso/logout", "to_route": "sso_logout"},
-]
-
 # website_redirects = [
 #     {"source": "/login", "target": "/sso/login"},
 #     {"source": "/logout", "target": "/sso/logout"},
@@ -260,13 +254,7 @@ website_route_rules = [
 
 after_install = "frappe_django_sso.patches.v1_0.setup_sso.execute"
 
-on_session_creation = "frappe_django_sso.auth.oauth_client.on_session_creation"
-
 extend_bootinfo = "frappe_django_sso.boot.get_bootinfo"
-
-override_whitelisted_methods = {
-    "frappe.core.doctype.user.user.login": "frappe_django_sso.auth.oauth_client.sso_login_override"
-}
 
 fixture = [
     {
