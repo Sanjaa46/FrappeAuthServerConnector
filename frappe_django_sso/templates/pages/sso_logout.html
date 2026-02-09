@@ -1,0 +1,103 @@
+{% extends "templates/web.html" %}
+
+{% block title %}{{ _("Logout") }}{% endblock %}
+
+{% block page_content %}
+<div class="page-card">
+    <div class="page-card-head">
+        {% if already_logged_out %}
+        <span class="indicator green">{{ _("Already Logged Out") }}</span>
+        {% else %}
+        <span class="indicator blue">{{ _("Logging out...") }}</span>
+        {% endif %}
+    </div>
+
+    <div id="sso-logout-container" class="text-center p-4">
+        {% if already_logged_out %}
+        <p>{{ _("You are already logged out.") }}</p>
+        <a href="/sso/login" class="btn btn-primary mt-3">{{ _("Login Again") }}</a>
+        {% else %}
+        <p>{{ _("Please wait while we log you out from all services...") }}</p>
+
+        <div class="progress mt-3">
+            <div class="progress-bar progress-bar-striped progress-bar-animated"
+                 role="progressbar"
+                 style="width: 100%">
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block script %}
+{% if not already_logged_out %}
+<script>
+    frappe.ready(function () {
+        // Check for errors from SSO server redirect
+        const urlParams = new URLSearchParams(window.location.search);
+        const error = urlParams.get('error');
+        
+        if (error) {
+            frappe.msgprint({
+                title: __("Logout Error"),
+                message: __("SSO logout encountered an error: ") + error,
+                indicator: 'red'
+            });
+            redirect_to_login();
+            return;
+        }
+
+        // Initiate logout
+        frappe.call({
+            method: "frappe_django_sso.auth.oauth_client.sso_logout",
+            freeze: true,
+            freeze_message: __("Logging out..."),
+            callback: function (r) {
+                if (!r.message) {
+                    frappe.msgprint({
+                        title: __("Error"),
+                        message: __("Logout failed. Please try again."),
+                        indicator: 'red'
+                    });
+                    redirect_to_login();
+                    return;
+                }
+
+                const data = r.message;
+
+                if (data.success && data.redirect_to) {
+                    // Redirect to Django SSO logout
+                    setTimeout(() => {
+                        window.location.href = data.redirect_to;
+                    }, 500);
+                } else {
+                    // Fallback to local login
+                    frappe.msgprint({
+                        title: __("Partial Logout"),
+                        message: data.message || __("You have been logged out locally."),
+                        indicator: 'orange'
+                    });
+                    redirect_to_login();
+                }
+            },
+            error: function (err) {
+                console.error("Logout error:", err);
+                frappe.msgprint({
+                    title: __("Service Unavailable"),
+                    message: __("SSO service is unavailable. You have been logged out locally."),
+                    indicator: 'orange'
+                });
+                redirect_to_login();
+            }
+        });
+
+        function redirect_to_login() {
+            setTimeout(() => {
+                window.location.href = "/sso/login";
+            }, 2000);
+        }
+    });
+</script>
+{% endif %}
+{% endblock %}

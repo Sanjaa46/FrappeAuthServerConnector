@@ -1,0 +1,100 @@
+{# frappe_django_sso/templates/pages/sso_callback.html #}
+
+{% extends "templates/web.html" %}
+
+{% block title %}{{ _("SSO Login") }}{% endblock %}
+
+{% block page_content %}
+<div class="page-card">
+    <div class="page-card-head">
+        <span class="indicator blue">{{ _("Completing authentication...") }}</span>
+    </div>
+
+    <div id="sso-callback-container">
+        <p>{{ _("Please wait while we complete your authentication...") }}</p>
+
+        <div class="progress mt-3">
+            <div class="progress-bar progress-bar-striped progress-bar-animated"
+                 role="progressbar"
+                 style="width: 100%">
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block script %}
+<script>
+    frappe.ready(function () {
+        const urlParams = new URLSearchParams(window.location.search);
+        const code = urlParams.get("code");
+        const state = urlParams.get("state");
+        const error = urlParams.get("error");
+
+        if (error) {
+            frappe.msgprint(__("SSO authentication failed: ") + error);
+            redirect_to_login();
+            return;
+        }
+
+        if (!code || !state) {
+            frappe.msgprint(__("Invalid SSO callback parameters."));
+            redirect_to_login();
+            return;
+        }
+
+        frappe.call({
+            method: "frappe_django_sso.auth.oauth_client.handle_sso_callback",
+            args: { code, state },
+            freeze: true,
+            callback: function (r) {
+                if (!r.message) {
+                    frappe.msgprint(__("Authentication failed. Please try again."));
+                    redirect_to_login();
+                    return;
+                }
+
+                const data = r.message;
+
+                // Popup / iframe flow
+                if (window.opener && !window.opener.closed) {
+                    window.opener.postMessage({
+                        type: "sso_callback",
+                        tokens: {
+                            access_token: data.access_token,
+                            refresh_token: data.refresh_token,
+                            token_type: data.token_type,
+                            expires_in: data.expires_in
+                        },
+                        user: data.user
+                    }, "*");
+
+                    window.close();
+                    return;
+                }
+
+                // SPA redirect flow (tokens in fragment, NOT query params)
+                const frontendUrl = "http://localhost:3000/auth/callback";
+                const params = new URLSearchParams({
+                    access_token: data.access_token,
+                    refresh_token: data.refresh_token,
+                    token_type: data.token_type,
+                    expires_in: data.expires_in
+                });
+
+                window.location.href = `${frontendUrl}#${params.toString()}`;
+            },
+            error: function () {
+                frappe.msgprint(__("SSO service is unavailable."));
+                redirect_to_login();
+            }
+        });
+
+        function redirect_to_login() {
+            setTimeout(() => {
+                window.location.href = "/login";
+            }, 2000);
+        }
+    });
+</script>
+{% endblock %}

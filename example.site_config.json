@@ -1,0 +1,10 @@
+{
+ "db_name": "***",
+ "db_password": "***",
+ "db_type": "mariadb",
+ "sso_server_url": "http://localhost:8000",
+ "sso_client_id": "***",
+ "sso_client_secret": "***",
+ "sso_redirect_uri": "http://localhost:8005/sso/callback",
+ "sso_scopes": "openid"
+}
