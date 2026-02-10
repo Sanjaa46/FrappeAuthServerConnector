@@ -9,9 +9,9 @@ def require_oauth_token(fn):
     Usage:
         @frappe.whitelist(allow_guest=True)
         @require_oauth_token
-        def get_books():
+        def get_news():
             # frappe.session.user is already set
-            return frappe.get_all("Book")
+            return frappe.get_all("News")
     """
     @wraps(fn)
     def wrapper(*args, **kwargs):

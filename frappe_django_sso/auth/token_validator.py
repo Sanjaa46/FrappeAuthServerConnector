@@ -82,20 +82,10 @@ def validate_request():
     """
     Main validation function to be called by API endpoints.
     Validates the Bearer token and sets frappe.session.user
-    
-    Usage in your custom app API:
-    
-    @frappe.whitelist(allow_guest=True)
-    def get_books():
-        from frappe_django_sso.auth.token_validator import validate_request
-        validate_request()  # This sets frappe.session.user
-        
-        # Now you can use frappe.session.user
-        books = frappe.get_all("Book", fields=["name", "title"])
-        return books
     """
     # Extract token from request
     token = extract_bearer_token()
+    print(token)
     
     if not token:
         frappe.throw(
@@ -118,5 +108,6 @@ def validate_request():
     
     # Set the user in frappe session
     frappe.set_user(frappe_user_email)
+    frappe.session.user = frappe_user_email
     
     return frappe_user_email
