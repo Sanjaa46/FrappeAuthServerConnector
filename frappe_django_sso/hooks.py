@@ -265,8 +265,11 @@ on_session_creation = "frappe_django_sso.auth.oauth_client.on_session_creation"
 extend_bootinfo = "frappe_django_sso.boot.get_bootinfo"
 
 override_whitelisted_methods = {
-    "frappe.core.doctype.user.user.login": "frappe_django_sso.auth.oauth_client.sso_login_override"
+    "frappe.core.doctype.user.user.login": "frappe_django_sso.auth.oauth_client.sso_login_override",
+    "handle_sso_callback": "frappe_django_sso.auth.oauth_client.handle_sso_callback"
 }
+
+auth_hooks = ["frappe_django_sso.auth.middleware.validate_sso_token"]
 
 fixture = [
     {
